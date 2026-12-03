@@ -935,6 +935,11 @@ end
 do
   -- [[ Snippet Engine ]]
 
+  -- Neovim 0.12 maps Tab to snippet jumping by default. Let Tab insert
+  -- indentation; Blink's explicit snippet keys below handle navigation.
+  pcall(vim.keymap.del, { 'i', 's' }, '<Tab>')
+  pcall(vim.keymap.del, { 'i', 's' }, '<S-Tab>')
+
   -- NOTE: You can also specify plugin using a version range for its git tag.
   --  See `:help vim.version.range()` for more info
   vim.pack.add { { src = gh 'L3MON4D3/LuaSnip', version = vim.version.range '2.*' } }
@@ -964,8 +969,8 @@ do
       --
       -- No, but seriously. Please read `:help ins-completion`, it is really good!
       --
-      -- All presets have the following mappings:
-      -- <tab>/<s-tab>: move to right/left of your snippet expansion
+      -- The default preset normally maps <tab>/<s-tab> to snippet jumps;
+      -- those mappings are overridden below.
       -- <c-space>: Open menu or open docs if already open
       -- <c-n>/<c-p> or <up>/<down>: Select next/previous item
       -- <c-e>: Hide menu
@@ -973,6 +978,14 @@ do
       --
       -- See `:help blink-cmp-config-keymap` for defining your own keymap
       preset = 'default',
+
+      -- Keep Tab for indentation, even while a snippet is active.
+      ['<Tab>'] = { 'fallback' },
+      ['<S-Tab>'] = { 'fallback' },
+
+      -- Move between snippet fields explicitly instead.
+      ['<C-f>'] = { 'snippet_forward', 'scroll_documentation_down', 'fallback' },
+      ['<C-b>'] = { 'snippet_backward', 'scroll_documentation_up', 'fallback' },
 
       -- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
       --    https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
@@ -1074,6 +1087,15 @@ do
         -- Try to enable treesitter features in case the parser exists but is not available from `nvim-treesitter`
         treesitter_try_attach(buf, language)
       end
+    end,
+  })
+
+  -- Typing ':' can reindent the current line through indentexpr/cindent.
+  -- Keep indentation on Enter, but do not reindent a line just for a colon.
+  vim.api.nvim_create_autocmd('FileType', {
+    callback = function()
+      vim.opt_local.indentkeys:remove { ':', '<:>' }
+      vim.opt_local.cinkeys:remove { ':', '<:>' }
     end,
   })
 end
